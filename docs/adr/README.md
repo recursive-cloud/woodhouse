@@ -21,3 +21,5 @@ Format: status line, then Context (the forces at the time), Decision, and Conseq
 [0014. Approval Is Gated on the White-Glove Evaluation](./0014-approval-gated-on-white-glove-success.md) records that auto-approval fires only after the white-glove evaluation of the head commit succeeds, through an optional success callback invoked inside the per-commit mutex.
 
 [0015. Conventional-Commit Pull Request Titles Are Enforced by the Dress-Code Check (Title-Only)](./0015-conventional-commit-pr-title-dress-code.md) records the woodhouse-native `woodhouse/dress-code` check: one conventional-commit parser, a check run per head commit updated in place, enablement coupled to the merge settings, and title-only scope until a v2 all-commits mode covers rebase shops.
+
+[0016. Curated Ruleset Rule Bodies Are Validated at Authoring Time](./0016-typed-curated-rule-bodies.md) records that the six curated rule types are validated at authoring time against REST-derived parameter schemas with unknown names failing closed and unknown types passing through, and that a GitHub-added parameter waits for a schema bump.

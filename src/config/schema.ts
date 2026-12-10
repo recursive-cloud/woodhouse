@@ -21,6 +21,7 @@
 import { z } from "zod";
 import { dressCodeSchema } from "./schema-dress-code.js";
 import { environmentSchema, environmentsSchema } from "./schema-environments.js";
+import { validateCuratedRuleBody } from "./schema-rulesets.js";
 
 export { dressCodeSchema, environmentSchema, environmentsSchema };
 
@@ -272,6 +273,24 @@ export const labelSchema = z
   })
   .strict();
 
+/**
+ * A rule body. `type` is required and the curated types are validated against
+ * their REST-derived parameter schemas; every other type passes through
+ * untouched for GitHub to validate on write.
+ */
+export const ruleBodySchema = z
+  .object({
+    type: z.string().trim().min(1).describe("Rule type (e.g. `pull_request`)."),
+  })
+  .passthrough()
+  .superRefine((body, ctx) => {
+    const result = validateCuratedRuleBody(body.type, body);
+    if (result === undefined || result.success) return;
+    for (const issue of result.error.issues) {
+      ctx.addIssue({ code: "custom", message: issue.message, path: issue.path });
+    }
+  });
+
 export const rulesetSchema = z
   .object({
     name: z
@@ -345,16 +364,10 @@ export const rulesetSchema = z
         "Conditions. Accepts only `ref_name` — organization-level condition keys 422 on the repository-rulesets endpoint, so they are rejected at authoring time rather than mid-sync.",
       ),
     rules: z
-      .array(
-        z
-          .object({
-            type: z.string().trim().min(1).describe("Rule type (e.g. `pull_request`)."),
-          })
-          .passthrough(),
-      )
+      .array(ruleBodySchema)
       .default([])
       .describe(
-        "The rules applied. `type` is required (catches obvious mistakes); the rest of each rule body passes through and GitHub validates it on write.",
+        "The rules applied. `type` is required (catches obvious mistakes); curated rule types have their parameters validated at authoring time, and every other rule body passes through for GitHub to validate on write.",
       ),
   })
   .strict();
@@ -428,7 +441,7 @@ export const woodhouseConfigSchema = z
       .default([])
       .meta({
         description:
-          "Repository rulesets converge to this list; every configured ruleset is re-declared wholesale on every sync (create or update, matched by name — GitHub's GET is too normalised to diff). The perimeter is typed and the core is open: `type` is required (catches obvious mistakes) and the rest of each rule body passes through, GitHub validates on write. Supported rule types as prose (deliberately not an enum — GitHub extends the union regularly), indicative not validation: creation, update, deletion, required_linear_history, merge_queue, required_deployments, required_signatures, pull_request, required_status_checks, non_fast_forward, commit_message_pattern, commit_author_email_pattern, committer_email_pattern, branch_name_pattern, tag_name_pattern, workflows, code_scanning, code_quality, code_coverage, copilot_code_review, license_compliance_scanning, file_path_restriction, max_file_path_length, file_extension_restriction, max_file_size. `secret_scanning` is documented but absent from the REST array. Conditions accept only `ref_name` (organization-level keys 422 on this endpoint, rejected at authoring time instead of mid-sync). WARN: `settings.pruneRulesets` deletes every ruleset not named here, including hand-made ones.",
+          "Repository rulesets converge to this list; every configured ruleset is re-declared wholesale on every sync (create or update, matched by name — GitHub's GET is too normalised to diff). The perimeter is typed and the curated core is validated: `type` is required (catches obvious mistakes), the six curated rule types below have their parameters checked at authoring time, and every other rule body passes through for GitHub to validate on write. Supported rule types as prose (deliberately not an enum — GitHub extends the union regularly), indicative not validation: creation, update, deletion, required_linear_history, merge_queue, required_deployments, required_signatures, pull_request, required_status_checks, non_fast_forward, commit_message_pattern, commit_author_email_pattern, committer_email_pattern, branch_name_pattern, tag_name_pattern, workflows, code_scanning, code_quality, code_coverage, copilot_code_review, license_compliance_scanning, file_path_restriction, max_file_path_length, file_extension_restriction, max_file_size. `secret_scanning` is documented but absent from the REST array. Conditions accept only `ref_name` (organization-level keys 422 on this endpoint, rejected at authoring time instead of mid-sync). WARN: `settings.pruneRulesets` deletes every ruleset not named here, including hand-made ones.",
         examples: [
           [
             {
@@ -440,7 +453,13 @@ export const woodhouseConfigSchema = z
                 { type: "required_linear_history" },
                 {
                   type: "pull_request",
-                  parameters: { required_approving_review_count: 1 },
+                  parameters: {
+                    required_approving_review_count: 1,
+                    dismiss_stale_reviews_on_push: false,
+                    require_code_owner_review: false,
+                    require_last_push_approval: false,
+                    required_review_thread_resolution: false,
+                  },
                 },
               ],
             },

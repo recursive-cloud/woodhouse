@@ -22,13 +22,85 @@ const document = JSON.parse(COMMITTED_SCHEMA) as Record<string, unknown>;
 const ajv = new Ajv({ strict: false, allErrors: true });
 const validate = ajv.compile(JSON.parse(COMMITTED_SCHEMA));
 
-/** Walk `properties` down a path in the committed schema JSON. */
+function isSchemaNode(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Walk a path through the committed schema JSON, through `properties` or a structural key. */
 function schemaProperty(...path: string[]): Record<string, unknown> {
-  let node = document;
+  let node: Record<string, unknown> = document;
   for (const key of path) {
-    node = (node.properties as Record<string, Record<string, unknown>>)[key];
+    const properties = isSchemaNode(node.properties) ? node.properties : undefined;
+    const next = properties !== undefined && key in properties ? properties[key] : node[key];
+    if (!isSchemaNode(next)) {
+      throw new Error(`The committed schema has no ${path.join(".")} node.`);
+    }
+    node = next;
   }
   return node;
+}
+
+const CURATED_PULL_REQUEST_PARAMETERS = [
+  "required_approving_review_count",
+  "dismiss_stale_reviews_on_push",
+  "require_code_owner_review",
+  "require_last_push_approval",
+  "required_review_thread_resolution",
+  "allowed_merge_methods",
+  "dismissal_restriction",
+  "require_extra_approval_for_unattributed_changes",
+  "required_reviewers",
+] as const;
+
+interface ParameterFragment {
+  readonly ruleType: string | undefined;
+  readonly properties: Record<string, unknown>;
+}
+
+function schemaNodes(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.filter(isSchemaNode) : [];
+}
+
+function ruleTypeName(typeNode: unknown): string | undefined {
+  if (!isSchemaNode(typeNode)) return undefined;
+  if (typeof typeNode.const === "string") return typeNode.const;
+  const values = typeNode.enum;
+  if (Array.isArray(values) && values.length === 1 && typeof values[0] === "string") {
+    return values[0];
+  }
+  return undefined;
+}
+
+function parameterFragment(
+  typeNode: unknown,
+  parametersNode: unknown,
+): ParameterFragment | undefined {
+  if (!isSchemaNode(parametersNode)) return undefined;
+  const properties = parametersNode.properties;
+  if (!isSchemaNode(properties)) return undefined;
+  return { ruleType: ruleTypeName(typeNode), properties };
+}
+
+/**
+ * Collect the parameters fragments from the rule-body item's `allOf` if/then
+ * branches — the shape the generated schema uses for curated rule types.
+ */
+function collectParameterFragments(ruleBody: Record<string, unknown>): ParameterFragment[] {
+  const fragments: ParameterFragment[] = [];
+
+  for (const entry of schemaNodes(ruleBody.allOf)) {
+    const branch = isSchemaNode(entry.then) ? entry.then : undefined;
+    const branchProperties = isSchemaNode(branch?.properties) ? branch.properties : undefined;
+    if (branchProperties === undefined) continue;
+    const typeNode =
+      isSchemaNode(entry.if) && isSchemaNode(entry.if.properties)
+        ? entry.if.properties.type
+        : undefined;
+    const fragment = parameterFragment(typeNode, branchProperties.parameters);
+    if (fragment !== undefined) fragments.push(fragment);
+  }
+
+  return fragments;
 }
 
 interface SchemaCheck {
@@ -149,6 +221,168 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
           { doc: { gatekeeper: { strictChecks: ["build"] } }, expectValid: true },
           { doc: { repository: { private: true } }, expectValid: false },
           { doc: { repository: { archived: true } }, expectValid: false },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        required_approving_review_count: 1,
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: true,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "required_status_checks",
+                      parameters: {
+                        required_status_checks: [{ context: "woodhouse/white-glove" }],
+                        strict_required_status_checks_policy: true,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: true,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        required_approving_review_count: 1,
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                        unknown_parameter_name: true,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        required_approving_review_count: 1,
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                      },
+                      extra: 1,
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [{ type: "non_fast_forward", parameters: {} }],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "commit_message_pattern",
+                      parameters: { operator: "contains_any", pattern: "^feat" },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [{ type: "brand_new_thing", parameters: { whatever: { nested: true } } }],
+                },
+              ],
+            },
+            expectValid: true,
+          },
         ];
       },
     );
@@ -260,6 +494,32 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
     );
     And(`that the setting is off by default`, () => {
       expect(requireDescription()).toContain("Off by default");
+    });
+  });
+
+  Scenario(`Completions for a curated rule body`, ({ When, Then }) => {
+    let fragments: ParameterFragment[] = [];
+
+    When(`an editor requests completion for the parameters of a "pull_request" rule`, () => {
+      const ruleBody = schemaProperty("rulesets", "items", "properties", "rules", "items");
+      fragments = collectParameterFragments(ruleBody);
+    });
+    Then(`the schema offers each documented parameter with its description`, () => {
+      const pullRequest = fragments.find((fragment) => fragment.ruleType === "pull_request");
+      if (pullRequest === undefined) {
+        throw new Error("The published schema does not describe curated rule parameters yet.");
+      }
+
+      for (const name of CURATED_PULL_REQUEST_PARAMETERS) {
+        const property = pullRequest.properties[name];
+        if (!isSchemaNode(property)) {
+          throw new Error(`The pull_request rule body schema has no "${name}" parameter.`);
+        }
+        const description = property.description;
+        if (typeof description !== "string" || description.trim() === "") {
+          throw new Error(`The "${name}" parameter carries no description.`);
+        }
+      }
     });
   });
 });
