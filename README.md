@@ -69,10 +69,11 @@ Failure beats pending, and pending beats success.
 
 ## Configuration
 
-See [`woodhouse.example.yml`](./woodhouse.example.yml) for a fully commented
-baseline. Local settings override the inherited baseline; objects merge, and
-arrays are **replaced** rather than concatenated so a repository can narrow an
-inherited list, not just extend it.
+Start from [`docs/default-baseline.yml`](./docs/default-baseline.yml), the
+shipped default baseline — a fully commented, best-practice starting
+configuration. Local settings override the inherited baseline; objects merge,
+and arrays are **replaced** rather than concatenated so a repository can
+narrow an inherited list, not just extend it.
 
 | Layer | Location |
 | --- | --- |
@@ -122,7 +123,7 @@ Environments are never deleted: removing an entry only stops the re-assertion.
 Matching is by exact declared name, so a case-variant environment already on
 the repository is left untouched. Like branch protection and rulesets,
 environments need a public repository or a paid plan when private. See
-[`woodhouse.example.yml`](./woodhouse.example.yml) and the
+the [default baseline](./docs/default-baseline.yml) and the
 [schema](./schema/woodhouse.schema.json) for the fields.
 
 Unknown keys are rejected. A misspelled `allowedActor` that silently did
@@ -187,8 +188,9 @@ both trigger the onboarding walk: for each newly installed repository Woodhouse
 opens a pull request — branch `woodhouse/onboarding`, title
 `chore: onboard to Woodhouse`, label `woodhouse: onboarding` — that adds
 `.github/woodhouse.yml` with the schema modeline, and pointers to the schema and
-`woodhouse.example.yml`. That is the whole starter configuration; everything
-else stays at its schema default.
+the shipped default baseline
+([docs/default-baseline.yml](./docs/default-baseline.yml)). That is the whole
+starter configuration; everything else stays at its schema default.
 
 The walk is stateless — every decision is read from GitHub's current state, not
 remembered:

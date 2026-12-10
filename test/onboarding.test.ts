@@ -30,8 +30,8 @@ describe("ONBOARDING_TEMPLATE", () => {
 # added it is the whole opt-in. Until then Woodhouse writes no settings here.
 #
 # Everything stays at its schema default. The schema is linked from the
-# modeline above, and a fully commented example lives in the Woodhouse
-# repository as \`woodhouse.example.yml\`.
+# modeline above, and a fully commented default baseline lives in the
+# Woodhouse repository at \`docs/default-baseline.yml\`.
 #
 # \`settings.enabled\` is a kill switch that defaults to on. Set it to \`false\`
 # to silence settings sync for this repository.
@@ -66,7 +66,7 @@ The owner-level \`.github-private\` configuration is inherited and merged undern
 
 ## Editing the file
 
-Edit the file freely — anything you leave out stays at its schema default. The schema and a fully commented example are linked from the modeline at the top of the file.
+Edit the file freely — anything you leave out stays at its schema default. The schema and the shipped default baseline are linked from the modeline at the top of the file.
 
 ${SIGN_OFF}`;
 

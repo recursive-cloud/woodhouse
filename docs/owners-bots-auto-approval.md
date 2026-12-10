@@ -110,7 +110,7 @@ Both end with the existing `_Woodhouse, at your service._` sign-off.
 | `schema/woodhouse.schema.json` | regenerate (CI drift check + `json-schema.test.ts`). |
 | `test/policy.test.ts` | owner/bot/auto-merge matrix. |
 | `test/config.test.ts`, `test/json-schema.test.ts` | the object form. |
-| `woodhouse.example.yml` | migrate to the new shape. |
+| `docs/default-baseline.yml` | carries the new shape. |
 | `README.md`, `TODO.md` | document + check off the item. |
 
 ## Net behavior

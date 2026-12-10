@@ -108,7 +108,7 @@ describeFeature(feature, ({ Scenario }) => {
       // File presence is the opt-in: no settings section in the starter file.
       expect(yaml.load(template)).toBeNull();
       expect(parseConfig(yaml.load(template)).ok).toBe(true);
-      expect(template).toContain("woodhouse.example.yml");
+      expect(template).toContain("docs/default-baseline.yml");
 
       expect(create).toHaveBeenCalledWith({
         owner: OWNER,

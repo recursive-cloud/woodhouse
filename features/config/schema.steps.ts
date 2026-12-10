@@ -408,7 +408,7 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
         `schema and runtime disagree: ${JSON.stringify(disagreements)}`,
       ).toEqual([]);
 
-      // Agreement alone would pass if both rejected the shipped example, so
+      // Agreement alone would pass if both rejected the shipped default baseline, so
       // the documents the corpus declares valid must be accepted by both.
       const unexpectedRejections = verdicts
         .filter((verdict) => verdict.expectValid && (!verdict.schema || !verdict.runtime))
