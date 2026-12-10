@@ -15,7 +15,7 @@ import { z } from "zod";
  * inherited value belongs in the same file instead.
  */
 const NULL_CLEAR_MESSAGE =
-  "a null-clear belongs with an override: scalar environment fields are not nullable";
+  "a null-clear belongs with an override: scalar environment fields are not nullable, so restate the field with its overriding value rather than sending a lone null";
 
 /** Returns the null-clear message for a null input; every other issue keeps zod's default. */
 const scalarNullClearError = (issue: { readonly input?: unknown }): string | undefined =>

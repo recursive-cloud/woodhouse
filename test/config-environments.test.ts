@@ -109,7 +109,7 @@ describe("environments config", () => {
 
   it("names the field and the override guidance when a scalar field is null", () => {
     const message =
-      "a null-clear belongs with an override: scalar environment fields are not nullable";
+      "a null-clear belongs with an override: scalar environment fields are not nullable, so restate the field with its overriding value rather than sending a lone null";
     for (const field of [
       "wait_timer",
       "prevent_self_review",
