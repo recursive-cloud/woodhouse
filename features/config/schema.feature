@@ -18,7 +18,7 @@ Feature: The published JSON Schema
 
   @REC-15
   Scenario: Parity corpus
-    Given a corpus of valid and invalid configuration documents including the shipped example
+    Given a corpus of valid and invalid configuration documents including the shipped default baseline
     When the corpus runs through the published schema and the runtime validator
     Then their verdicts agree on every document
 

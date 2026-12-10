@@ -193,14 +193,14 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
     let verdicts: CorpusVerdict[] | undefined;
 
     Given(
-      `a corpus of valid and invalid configuration documents including the shipped example`,
+      `a corpus of valid and invalid configuration documents including the shipped default baseline`,
       () => {
-        const example = yaml.load(
-          readFileSync(join(PROJECT_ROOT, "woodhouse.example.yml"), "utf8"),
+        const baseline = yaml.load(
+          readFileSync(join(PROJECT_ROOT, "docs/default-baseline.yml"), "utf8"),
         );
         corpus = [
           { doc: {}, expectValid: true },
-          { doc: example, expectValid: true },
+          { doc: baseline, expectValid: true },
           { doc: { gatekeper: {} }, expectValid: false },
           { doc: { autoApproval: { allowedActor: ["me"] } }, expectValid: false },
           {
