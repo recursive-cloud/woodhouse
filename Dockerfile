@@ -54,7 +54,7 @@ RUN --mount=type=cache,target=/root/.npm \
 # HEALTHCHECK instruction is possible (there is no curl to run) — Kubernetes
 # probes handle that instead, which is where it belongs for this deployment.
 # -----------------------------------------------------------------------------
-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:39b0407357c9fadf1a9708d22088f02de21f0e1e8a688474eea2d8701e7d5693 AS runtime
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS runtime
 
 WORKDIR /app
 
