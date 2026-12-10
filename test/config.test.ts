@@ -181,4 +181,104 @@ describe("config schema", () => {
       bypass_mode: "exempt",
     });
   });
+
+  it("passes an unknown rule type through verbatim, parameters and extra body keys included", () => {
+    const body = {
+      type: "brand_new_thing",
+      parameters: { whatever: { nested: true } },
+      extra: ["kept"],
+    };
+    const result = parseConfig({ rulesets: [{ name: "main", rules: [body] }] });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.rulesets[0]?.rules[0]).toEqual(body);
+  });
+
+  it("names the second bad curated rule by index", () => {
+    const result = parseConfig({
+      rulesets: [
+        {
+          name: "main",
+          rules: [
+            {
+              type: "pull_request",
+              parameters: {
+                required_approving_review_count: 1,
+                dismiss_stale_reviews_on_push: false,
+                require_code_owner_review: false,
+                require_last_push_approval: false,
+                required_review_thread_resolution: false,
+              },
+            },
+            {
+              type: "pull_request",
+              parameters: {
+                required_approving_review_count: "one",
+                dismiss_stale_reviews_on_push: false,
+                require_code_owner_review: false,
+                require_last_push_approval: false,
+                required_review_thread_resolution: false,
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map((issue) => issue.path)).toContain(
+      "rulesets.0.rules.1.parameters.required_approving_review_count",
+    );
+  });
+
+  it("rejects an unknown parameter on a curated rule body and names it", () => {
+    const result = parseConfig({
+      rulesets: [
+        {
+          name: "main",
+          rules: [
+            {
+              type: "pull_request",
+              parameters: {
+                required_approving_review_count: 1,
+                dismiss_stale_reviews_on_push: false,
+                require_code_owner_review: false,
+                require_last_push_approval: false,
+                required_review_thread_resolution: false,
+                unknown_parameter_name: true,
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(
+      result.issues.some(
+        (issue) =>
+          issue.path.startsWith("rulesets.0.rules.0") &&
+          issue.message.includes("unknown_parameter_name"),
+      ),
+    ).toBe(true);
+  });
+
+  it("passes a prototype-named rule type through verbatim", () => {
+    const body = { type: "constructor", parameters: { whatever: true } };
+    const result = parseConfig({ rulesets: [{ name: "main", rules: [body] }] });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.rulesets[0]?.rules[0]).toEqual(body);
+  });
+
+  it("rejects non-object parameters on a curated rule body at the parameters path", () => {
+    const result = parseConfig({
+      rulesets: [{ name: "main", rules: [{ type: "pull_request", parameters: "nope" }] }],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.some((issue) => issue.path === "rulesets.0.rules.0.parameters")).toBe(
+      true,
+    );
+  });
 });

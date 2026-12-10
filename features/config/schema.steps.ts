@@ -243,6 +243,147 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
           { doc: { gatekeeper: { strictChecks: ["build"] } }, expectValid: true },
           { doc: { repository: { private: true } }, expectValid: false },
           { doc: { repository: { archived: true } }, expectValid: false },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        required_approving_review_count: 1,
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: true,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        required_approving_review_count: 1,
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                        unknown_parameter_name: true,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "pull_request",
+                      parameters: {
+                        required_approving_review_count: 1,
+                        dismiss_stale_reviews_on_push: false,
+                        require_code_owner_review: false,
+                        require_last_push_approval: false,
+                        required_review_thread_resolution: false,
+                      },
+                      extra: 1,
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [{ type: "non_fast_forward", parameters: {} }],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "commit_message_pattern",
+                      parameters: { operator: "contains_any", pattern: "^feat" },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: false,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [{ type: "brand_new_thing", parameters: { whatever: { nested: true } } }],
+                },
+              ],
+            },
+            expectValid: true,
+          },
         ];
       },
     );

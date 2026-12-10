@@ -153,13 +153,17 @@ rulesets:
         include:
           - "~DEFAULT_BRANCH"
 
-    # Rule parameters are the REST API's own snake_case names, passed through
-    # verbatim — GitHub validates the bodies on write.
+    # Rule parameters are the REST API's own snake_case names. The curated rule
+    # types are validated at authoring time; every other type is passed through
+    # verbatim and GitHub validates the body on write.
     rules:
       - type: pull_request
         parameters:
           required_approving_review_count: 1
           dismiss_stale_reviews_on_push: true
+          require_code_owner_review: true
+          require_last_push_approval: false
+          required_review_thread_resolution: true
       - type: required_status_checks
         parameters:
           # The same single consolidated check as branchProtection above.

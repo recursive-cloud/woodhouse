@@ -348,7 +348,7 @@
     },
     "rulesets": {
       "default": [],
-      "description": "Repository rulesets converge to this list; every configured ruleset is re-declared wholesale on every sync (create or update, matched by name — GitHub's GET is too normalised to diff). The perimeter is typed and the core is open: `type` is required (catches obvious mistakes) and the rest of each rule body passes through, GitHub validates on write. Supported rule types as prose (deliberately not an enum — GitHub extends the union regularly), indicative not validation: creation, update, deletion, required_linear_history, merge_queue, required_deployments, required_signatures, pull_request, required_status_checks, non_fast_forward, commit_message_pattern, commit_author_email_pattern, committer_email_pattern, branch_name_pattern, tag_name_pattern, workflows, code_scanning, code_quality, code_coverage, copilot_code_review, license_compliance_scanning, file_path_restriction, max_file_path_length, file_extension_restriction, max_file_size. `secret_scanning` is documented but absent from the REST array. Conditions accept only `ref_name` (organization-level keys 422 on this endpoint, rejected at authoring time instead of mid-sync). WARN: `settings.pruneRulesets` deletes every ruleset not named here, including hand-made ones.",
+      "description": "Repository rulesets converge to this list; every configured ruleset is re-declared wholesale on every sync (create or update, matched by name — GitHub's GET is too normalised to diff). The perimeter is typed and the curated core is validated: `type` is required (catches obvious mistakes), the six curated rule types below have their parameters checked at authoring time, and every other rule body passes through for GitHub to validate on write. Supported rule types as prose (deliberately not an enum — GitHub extends the union regularly), indicative not validation: creation, update, deletion, required_linear_history, merge_queue, required_deployments, required_signatures, pull_request, required_status_checks, non_fast_forward, commit_message_pattern, commit_author_email_pattern, committer_email_pattern, branch_name_pattern, tag_name_pattern, workflows, code_scanning, code_quality, code_coverage, copilot_code_review, license_compliance_scanning, file_path_restriction, max_file_path_length, file_extension_restriction, max_file_size. `secret_scanning` is documented but absent from the REST array. Conditions accept only `ref_name` (organization-level keys 422 on this endpoint, rejected at authoring time instead of mid-sync). WARN: `settings.pruneRulesets` deletes every ruleset not named here, including hand-made ones.",
       "examples": [
         [
           {
@@ -369,7 +369,11 @@
               {
                 "type": "pull_request",
                 "parameters": {
-                  "required_approving_review_count": 1
+                  "required_approving_review_count": 1,
+                  "dismiss_stale_reviews_on_push": false,
+                  "require_code_owner_review": false,
+                  "require_last_push_approval": false,
+                  "required_review_thread_resolution": false
                 }
               }
             ]
@@ -484,7 +488,7 @@
           },
           "rules": {
             "default": [],
-            "description": "The rules applied. `type` is required (catches obvious mistakes); the rest of each rule body passes through and GitHub validates it on write.",
+            "description": "The rules applied. `type` is required (catches obvious mistakes); curated rule types have their parameters validated at authoring time, and every other rule body passes through for GitHub to validate on write.",
             "type": "array",
             "items": {
               "type": "object",
@@ -498,7 +502,360 @@
               "required": [
                 "type"
               ],
-              "additionalProperties": {}
+              "additionalProperties": {},
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "pull_request"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "type": true,
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "required_approving_review_count": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10,
+                            "description": "The number of approvals required before a pull request can be merged (0-10)."
+                          },
+                          "dismiss_stale_reviews_on_push": {
+                            "type": "boolean",
+                            "description": "Dismiss approving reviews when a new commit is pushed to the pull request."
+                          },
+                          "require_code_owner_review": {
+                            "type": "boolean",
+                            "description": "Require an approving review from a code owner."
+                          },
+                          "require_last_push_approval": {
+                            "type": "boolean",
+                            "description": "Require the most recent push to be approved by someone other than the pusher."
+                          },
+                          "required_review_thread_resolution": {
+                            "type": "boolean",
+                            "description": "Require all review threads on a pull request to be resolved."
+                          },
+                          "allowed_merge_methods": {
+                            "description": "Merge methods allowed for pull requests in this ruleset.",
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "merge",
+                                "squash",
+                                "rebase"
+                              ]
+                            }
+                          },
+                          "dismissal_restriction": {
+                            "description": "Restrict who may dismiss reviews, and whose approvals a dismissal covers.",
+                            "type": "object",
+                            "properties": {
+                              "enabled": {
+                                "type": "boolean",
+                                "description": "Whether the dismissal restriction is enforced."
+                              },
+                              "allowed_actors": {
+                                "description": "Actors whose approving reviews may be dismissed.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991,
+                                      "description": "Numeric ID of the actor."
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                      "enum": [
+                                        "User",
+                                        "Team",
+                                        "IntegrationInstallation",
+                                        "RepositoryRole"
+                                      ],
+                                      "description": "The kind of actor whose review may be dismissed."
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "type"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "enabled"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "require_extra_approval_for_unattributed_changes": {
+                            "description": "Require an extra approval when changes cannot be attributed to a GitHub user.",
+                            "type": "boolean"
+                          },
+                          "required_reviewers": {
+                            "description": "Reviewers whose approval is required for matching files.",
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "file_patterns": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "File patterns the reviewer requirement applies to."
+                                },
+                                "minimum_approvals": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991,
+                                  "description": "Minimum number of approvals required from the reviewer."
+                                },
+                                "reviewer": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991,
+                                      "description": "Numeric ID of the required reviewer."
+                                    },
+                                    "type": {
+                                      "type": "string",
+                                      "const": "Team",
+                                      "description": "The kind of required reviewer."
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "type"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "file_patterns",
+                                "minimum_approvals",
+                                "reviewer"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "required_approving_review_count",
+                          "dismiss_stale_reviews_on_push",
+                          "require_code_owner_review",
+                          "require_last_push_approval",
+                          "required_review_thread_resolution"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "required_status_checks"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "type": true,
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "required_status_checks": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "context": {
+                                  "type": "string",
+                                  "description": "The name of the required status check."
+                                },
+                                "integration_id": {
+                                  "description": "The ID of the GitHub App that must provide the check.",
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "context"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Status checks that must pass before a pull request can be merged."
+                          },
+                          "strict_required_status_checks_policy": {
+                            "type": "boolean",
+                            "description": "Require the branch to be up to date with the base branch before merging."
+                          },
+                          "do_not_enforce_on_create": {
+                            "description": "Do not enforce the required status checks when a branch is first created.",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "required_status_checks",
+                          "strict_required_status_checks_policy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "required_deployments"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "type": true,
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "required_deployment_environments": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Deployment environments that must succeed before a pull request can be merged."
+                          }
+                        },
+                        "required": [
+                          "required_deployment_environments"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "required_linear_history"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "type": true
+                    },
+                    "additionalProperties": false,
+                    "not": {
+                      "required": [
+                        "parameters"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "non_fast_forward"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "type": true
+                    },
+                    "additionalProperties": false,
+                    "not": {
+                      "required": [
+                        "parameters"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "commit_message_pattern"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "type": true,
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "operator": {
+                            "type": "string",
+                            "enum": [
+                              "starts_with",
+                              "ends_with",
+                              "contains",
+                              "regex"
+                            ],
+                            "description": "How the pattern is matched against the commit message."
+                          },
+                          "pattern": {
+                            "type": "string",
+                            "description": "The pattern the commit message is matched against."
+                          },
+                          "name": {
+                            "description": "How the rule appears to users in the branch protection summary.",
+                            "type": "string"
+                          },
+                          "negate": {
+                            "description": "If true, the rule fails when the pattern matches.",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "operator",
+                          "pattern"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              ]
             }
           }
         },
