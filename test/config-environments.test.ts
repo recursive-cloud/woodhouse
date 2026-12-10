@@ -107,6 +107,23 @@ describe("environments config", () => {
     expect(issues.map((issue) => issue.path)).toContain("environments.prod");
   });
 
+  it("names the field and the override guidance when a scalar field is null", () => {
+    const message =
+      "a null-clear belongs with an override: scalar environment fields are not nullable";
+    for (const field of [
+      "wait_timer",
+      "prevent_self_review",
+      "can_admins_bypass",
+      "deployment_branch_policy",
+    ]) {
+      const issues = issuesOf({ environments: { production: { [field]: null } } });
+      expect(issues).toContainEqual({
+        path: `environments.production.${field}`,
+        message,
+      });
+    }
+  });
+
   it("rejects an unknown field inside an entry", () => {
     const issues = issuesOf({ environments: { production: { wait_timer: 1, waitTimer: 2 } } });
     expect(issues.some((issue) => issue.path.startsWith("environments.production"))).toBe(true);
