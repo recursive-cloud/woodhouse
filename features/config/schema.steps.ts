@@ -81,25 +81,12 @@ function parameterFragment(
   return { ruleType: ruleTypeName(typeNode), properties };
 }
 
-function directFragment(node: Record<string, unknown>): ParameterFragment | undefined {
-  if (!CURATED_PULL_REQUEST_PARAMETERS.some((name) => name in node)) return undefined;
-  return { ruleType: ruleTypeName(node.type), properties: node };
-}
-
 /**
- * Collect every parameters-shaped fragment reachable from the rule-body item
- * node: the node's own parameters, `allOf` if/then branches, and the branches
- * of `anyOf`/`oneOf` unions.
+ * Collect the parameters fragments from the rule-body item's `allOf` if/then
+ * branches — the shape the generated schema uses for curated rule types.
  */
 function collectParameterFragments(ruleBody: Record<string, unknown>): ParameterFragment[] {
   const fragments: ParameterFragment[] = [];
-  const properties = isSchemaNode(ruleBody.properties) ? ruleBody.properties : undefined;
-
-  if (properties !== undefined) {
-    const wrapped = parameterFragment(properties.type, properties.parameters);
-    const direct = wrapped ?? directFragment(properties);
-    if (direct !== undefined) fragments.push(direct);
-  }
 
   for (const entry of schemaNodes(ruleBody.allOf)) {
     const branch = isSchemaNode(entry.then) ? entry.then : undefined;
@@ -109,17 +96,8 @@ function collectParameterFragments(ruleBody: Record<string, unknown>): Parameter
       isSchemaNode(entry.if) && isSchemaNode(entry.if.properties)
         ? entry.if.properties.type
         : undefined;
-    const wrapped = parameterFragment(typeNode, branchProperties.parameters);
-    const direct = wrapped ?? directFragment(branchProperties);
-    if (direct !== undefined) fragments.push(direct);
-  }
-
-  for (const branch of [...schemaNodes(ruleBody.anyOf), ...schemaNodes(ruleBody.oneOf)]) {
-    const branchProperties = isSchemaNode(branch.properties) ? branch.properties : undefined;
-    if (branchProperties === undefined) continue;
-    const wrapped = parameterFragment(branchProperties.type, branchProperties.parameters);
-    const direct = wrapped ?? directFragment(branchProperties);
-    if (direct !== undefined) fragments.push(direct);
+    const fragment = parameterFragment(typeNode, branchProperties.parameters);
+    if (fragment !== undefined) fragments.push(fragment);
   }
 
   return fragments;
@@ -259,6 +237,27 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
                         require_code_owner_review: false,
                         require_last_push_approval: false,
                         required_review_thread_resolution: false,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            expectValid: true,
+          },
+          {
+            doc: {
+              rulesets: [
+                {
+                  name: "corpus",
+                  target: "branch",
+                  enforcement: "active",
+                  rules: [
+                    {
+                      type: "required_status_checks",
+                      parameters: {
+                        required_status_checks: [{ context: "woodhouse/white-glove" }],
+                        strict_required_status_checks_policy: true,
                       },
                     },
                   ],
