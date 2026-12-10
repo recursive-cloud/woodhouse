@@ -37,3 +37,8 @@ Feature: The published JSON Schema
     When the "pruneRulesets" description is read from the schema
     Then it states that every ruleset absent from the configuration is deleted, including hand-made ones
     And that the setting is off by default
+
+  @REC-71
+  Scenario: Completions for a curated rule body
+    When an editor requests completion for the parameters of a "pull_request" rule
+    Then the schema offers each documented parameter with its description

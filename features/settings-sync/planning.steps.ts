@@ -30,6 +30,7 @@ import {
   parseGate,
   parseLayer,
   parseMergedValue,
+  parseRuleBody,
   recordingOctokit,
   requireDescription,
   requirePlan,
@@ -378,6 +379,136 @@ describeFeature(
         expect(result.config.rulesets.map((ruleset) => ruleset.name)).toEqual(["main", "release"]);
       });
     });
+
+    ScenarioOutline(
+      `Curated rule bodies validate their parameters`,
+      ({ Given, When, Then }, variables) => {
+        let input: Record<string, unknown> | undefined;
+        let validation: ParseResult | undefined;
+
+        Given(`a configuration with a ruleset named main declaring a rule body <body>`, () => {
+          input = {
+            rulesets: [
+              {
+                name: "main",
+                target: "branch",
+                enforcement: "active",
+                rules: [parseRuleBody(readCell(variables, "body"))],
+              },
+            ],
+          };
+        });
+        When(`the configuration is validated`, () => {
+          validation = parseConfig(input);
+        });
+        Then(`the validation <verdict>`, () => {
+          const result = requireValidation(validation);
+          const verdict = readCell(variables, "verdict");
+
+          if (verdict === "passes") {
+            expect(result.ok).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and the unknown name") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) =>
+                  issue.path.startsWith("rulesets.0.rules.0") &&
+                  issue.message.includes("unknown_parameter_name"),
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and the parameter") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) =>
+                  issue.path === "rulesets.0.rules.0.parameters.required_approving_review_count",
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and the parameters key") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) =>
+                  issue.path.startsWith("rulesets.0.rules.0") &&
+                  issue.message.includes('"parameters"'),
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and the operator") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) => issue.path === "rulesets.0.rules.0.parameters.operator",
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and required_approving_review_count") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) =>
+                  issue.path === "rulesets.0.rules.0.parameters.required_approving_review_count",
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and required_status_checks") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) => issue.path === "rulesets.0.rules.0.parameters.required_status_checks",
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and required_deployment_environments") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) =>
+                  issue.path === "rulesets.0.rules.0.parameters.required_deployment_environments",
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          if (verdict === "fails naming rulesets.0.rules.0 and the omitted operator") {
+            expect(result.ok).toBe(false);
+            if (result.ok) return;
+            expect(
+              result.issues.some(
+                (issue) => issue.path === "rulesets.0.rules.0.parameters.operator",
+              ),
+            ).toBe(true);
+            return;
+          }
+
+          throw new Error(`Unrecognised validation verdict: ${JSON.stringify(verdict)}`);
+        });
+      },
+    );
 
     ScenarioOutline(
       `The ruleset plan converges by re-declaration and prunes only on opt-in`,

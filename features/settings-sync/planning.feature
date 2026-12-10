@@ -108,6 +108,29 @@ Feature: Settings sync planning
     Then the validation passes
     And both rulesets survive validation
 
+  @REC-71
+  Scenario Outline: Curated rule bodies validate their parameters
+    Given a configuration with a ruleset named main declaring a rule body <body>
+    When the configuration is validated
+    Then the validation <verdict>
+
+    Examples:
+      | body | verdict |
+      | of type pull_request with parameters as GitHub documents them | passes |
+      | of type pull_request with an unknown parameter name | fails naming rulesets.0.rules.0 and the unknown name |
+      | of type pull_request with required_approving_review_count set to "one" | fails naming rulesets.0.rules.0 and the parameter |
+      | of type required_status_checks with a required_status_checks context list | passes |
+      | of type required_deployments with required_deployment_environments | passes |
+      | of type required_linear_history with no parameters key | passes |
+      | of type non_fast_forward with a parameters key | fails naming rulesets.0.rules.0 and the parameters key |
+      | of type commit_message_pattern with a pattern | passes |
+      | of type commit_message_pattern with an unknown operator | fails naming rulesets.0.rules.0 and the operator |
+      | of type brand_new_thing with arbitrary parameters | passes |
+      | of type pull_request omitting required_approving_review_count | fails naming rulesets.0.rules.0 and required_approving_review_count |
+      | of type required_status_checks omitting required_status_checks | fails naming rulesets.0.rules.0 and required_status_checks |
+      | of type required_deployments omitting required_deployment_environments | fails naming rulesets.0.rules.0 and required_deployment_environments |
+      | of type commit_message_pattern omitting the operator | fails naming rulesets.0.rules.0 and the omitted operator |
+
   @REC-16
   Scenario Outline: The ruleset plan converges by re-declaration and prunes only on opt-in
     Given existing rulesets <existing>

@@ -133,6 +133,97 @@ export function parseConditions(phrase: string): Record<string, unknown> {
   }
 }
 
+/** Build the rule body a `<body>` cell names. */
+export function parseRuleBody(phrase: string): Record<string, unknown> {
+  switch (phrase.trim()) {
+    case "of type pull_request with parameters as GitHub documents them":
+      return {
+        type: "pull_request",
+        parameters: {
+          required_approving_review_count: 1,
+          dismiss_stale_reviews_on_push: false,
+          require_code_owner_review: true,
+          require_last_push_approval: false,
+          required_review_thread_resolution: true,
+          allowed_merge_methods: ["squash"],
+        },
+      };
+    case "of type pull_request with an unknown parameter name":
+      return {
+        type: "pull_request",
+        parameters: {
+          required_approving_review_count: 1,
+          dismiss_stale_reviews_on_push: false,
+          require_code_owner_review: true,
+          require_last_push_approval: false,
+          required_review_thread_resolution: true,
+          unknown_parameter_name: true,
+        },
+      };
+    case 'of type pull_request with required_approving_review_count set to "one"':
+      return {
+        type: "pull_request",
+        parameters: {
+          required_approving_review_count: "one",
+          dismiss_stale_reviews_on_push: false,
+          require_code_owner_review: true,
+          require_last_push_approval: false,
+          required_review_thread_resolution: true,
+        },
+      };
+    case "of type required_status_checks with a required_status_checks context list":
+      return {
+        type: "required_status_checks",
+        parameters: {
+          required_status_checks: [{ context: "woodhouse/white-glove" }],
+          strict_required_status_checks_policy: true,
+        },
+      };
+    case "of type required_deployments with required_deployment_environments":
+      return {
+        type: "required_deployments",
+        parameters: { required_deployment_environments: ["production"] },
+      };
+    case "of type required_linear_history with no parameters key":
+      return { type: "required_linear_history" };
+    case "of type non_fast_forward with a parameters key":
+      return { type: "non_fast_forward", parameters: {} };
+    case "of type commit_message_pattern with a pattern":
+      return {
+        type: "commit_message_pattern",
+        parameters: { operator: "regex", pattern: "^feat" },
+      };
+    case "of type commit_message_pattern with an unknown operator":
+      return {
+        type: "commit_message_pattern",
+        parameters: { operator: "contains_any", pattern: "^feat" },
+      };
+    case "of type brand_new_thing with arbitrary parameters":
+      return { type: "brand_new_thing", parameters: { whatever: { nested: true } } };
+    case "of type pull_request omitting required_approving_review_count":
+      return {
+        type: "pull_request",
+        parameters: {
+          dismiss_stale_reviews_on_push: false,
+          require_code_owner_review: true,
+          require_last_push_approval: false,
+          required_review_thread_resolution: true,
+        },
+      };
+    case "of type required_status_checks omitting required_status_checks":
+      return {
+        type: "required_status_checks",
+        parameters: { strict_required_status_checks_policy: true },
+      };
+    case "of type required_deployments omitting required_deployment_environments":
+      return { type: "required_deployments", parameters: {} };
+    case "of type commit_message_pattern omitting the operator":
+      return { type: "commit_message_pattern", parameters: { pattern: "^feat" } };
+    default:
+      throw new Error(`Unrecognised rule body phrase: ${JSON.stringify(phrase)}`);
+  }
+}
+
 /** Build the existing rulesets an `<existing>` cell names. */
 export function parseExistingRulesets(phrase: string): ExistingRuleset[] {
   switch (phrase.trim()) {
