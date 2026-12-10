@@ -60,10 +60,12 @@ Feature: Auto-approval of pull requests
     Then no review is submitted
 
     Examples:
-      | refusal                                                |
-      | nobody has enabled auto-merge                          |
-      | "my-user" enabled auto-merge on the bot's pull request |
-      | the pull request modifies ".github/woodhouse.yml"      |
+      | refusal                                                       |
+      | nobody has enabled auto-merge                                 |
+      | "my-user" enabled auto-merge on the bot's pull request        |
+      | the pull request modifies ".github/woodhouse.yml"             |
+      | the pull request in the baseline repository modifies the root "woodhouse.yml" |
+      | the pull request in the baseline repository modifies the root "woodhouse.yaml" |
 
   @REC-44
   Scenario: Synchronize re-approval waits for the new commit's checks

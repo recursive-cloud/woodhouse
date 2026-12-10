@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { BASELINE_PATHS, LOCAL_PATHS, isSettingsPath } from "../../src/config/paths.js";
 import type { ResolvedConfig } from "../../src/config/resolver.js";
 import {
+  defaultConfig,
   parseConfig,
   woodhouseConfigSchema,
   type ParseResult,
@@ -578,6 +579,25 @@ describeFeature(
         paths = [...LOCAL_PATHS, ...BASELINE_PATHS];
       });
       Then(`they are exactly the four settings paths`, () => {
+        expect(paths.toSorted()).toEqual(
+          [
+            ".github/woodhouse.yml",
+            ".github/woodhouse.yaml",
+            "woodhouse.yml",
+            "woodhouse.yaml",
+          ].toSorted(),
+        );
+      });
+    });
+
+    Scenario(`The default protected paths are exactly the four config paths`, ({ Given, Then }) => {
+      let paths: string[] = [];
+
+      Given(`the exported default protected paths`, () => {
+        paths = defaultConfig().autoApproval.protectedPaths;
+      });
+      Then(`they are exactly the four config paths, local and baseline-root`, () => {
+        // Inline literals, so a wrongly widened default fails here.
         expect(paths.toSorted()).toEqual(
           [
             ".github/woodhouse.yml",

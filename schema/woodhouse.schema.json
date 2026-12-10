@@ -964,9 +964,11 @@
         "protectedPaths": {
           "default": [
             ".github/woodhouse.yml",
-            ".github/woodhouse.yaml"
+            ".github/woodhouse.yaml",
+            "woodhouse.yml",
+            "woodhouse.yaml"
           ],
-          "description": "Refuse to auto-approve a PR that modifies any of these paths. Defaults cover the config files themselves: without it, any listed actor could self-approve a change that widens `allowedActors`, a privilege-escalation path.",
+          "description": "Refuse to auto-approve a PR that modifies any of these paths. Defaults cover the config files themselves — a repository's local override and the baseline repository's root file: without it, any listed actor could self-approve a change that widens `allowedActors`, a privilege-escalation path.",
           "examples": [
             [
               ".github/woodhouse.yml",

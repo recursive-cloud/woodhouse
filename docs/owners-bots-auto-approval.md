@@ -35,12 +35,18 @@ autoApproval:
   protectedPaths:
     - .github/woodhouse.yml
     - .github/woodhouse.yaml
+    - woodhouse.yml
+    - woodhouse.yaml
 ```
 
 - `owners` — approved unconditionally, subject to `protectedPaths`.
 - `bots` — the strict class: approved only when the actor enabled auto-merge
   *themselves*. Any login may appear here; the rule is "enabled auto-merge,"
   not "is literally a `[bot]`-suffixed account."
+- `protectedPaths` — never auto-approved. The defaults cover the config files
+  themselves, a repository's local override and the baseline repository's root
+  file, so a listed actor cannot self-approve a change that widens
+  `allowedActors`.
 
 The app is pre-release, so the legacy flat array is **not** carried forward —
 existing configs are migrated by hand. No union, no transform: the field is

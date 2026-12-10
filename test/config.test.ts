@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deepMerge } from "../src/config/merge.js";
-import { defaultConfig, parseConfig } from "../src/config/schema.js";
+import { defaultConfig, parseConfig, woodhouseConfigSchema } from "../src/config/schema.js";
 import { dressCodeSchema } from "../src/config/schema-dress-code.js";
 
 describe("deepMerge", () => {
@@ -47,6 +47,20 @@ describe("config schema", () => {
     expect(result.config.settings.enabled).toBe(true);
     expect(result.config.gatekeeper.strictChecks).toEqual([]);
     expect(result.config.autoApproval.protectedPaths).toContain(".github/woodhouse.yml");
+  });
+
+  it("defaults protectedPaths to exactly the four config paths", () => {
+    expect(defaultConfig().autoApproval.protectedPaths).toEqual([
+      ".github/woodhouse.yml",
+      ".github/woodhouse.yaml",
+      "woodhouse.yml",
+      "woodhouse.yaml",
+    ]);
+  });
+
+  it("names the baseline-root coverage in the protectedPaths description", () => {
+    const shape = woodhouseConfigSchema.unwrap().shape.autoApproval.unwrap().shape;
+    expect(shape.protectedPaths.description).toContain("baseline repository's root file");
   });
 
   it("defaults dressCode.enabled to false", () => {
