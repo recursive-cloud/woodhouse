@@ -103,6 +103,11 @@ both surfaces but deliberately ships no migration code of its own — see
 GitHub's [Converting branch protections to
 rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/converting-branch-protections-to-rulesets).
 
+**Authoring rulesets?** [`docs/rulesets.md`](./docs/rulesets.md) is the
+parameter reference: the envelope fields, the six curated rule types and their
+parameters, the remaining supported types, and how to resolve `bypass_actors`
+IDs.
+
 **Deployment environments.** The `environments` section declares deployment
 environments and their protection rules, keyed by environment name. Every
 configured environment is PUT with its full desired state on every sync:
