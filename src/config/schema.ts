@@ -19,6 +19,7 @@
  */
 
 import { z } from "zod";
+import { BASELINE_PATHS, LOCAL_PATHS } from "./paths.js";
 import { dressCodeSchema } from "./schema-dress-code.js";
 import { environmentSchema, environmentsSchema } from "./schema-environments.js";
 
@@ -117,10 +118,12 @@ export const autoApprovalSchema = z
 
     protectedPaths: z
       .array(z.string().trim().min(1))
-      .default([".github/woodhouse.yml", ".github/woodhouse.yaml"])
+      // The two local paths plus the two baseline-root paths — one source of
+      // truth with src/config/paths.ts, so the default cannot drift from it.
+      .default([...LOCAL_PATHS, ...BASELINE_PATHS])
       .meta({
         description:
-          "Refuse to auto-approve a PR that modifies any of these paths. Defaults cover the config files themselves: without it, any listed actor could self-approve a change that widens `allowedActors`, a privilege-escalation path.",
+          "Refuse to auto-approve a PR that modifies any of these paths. Defaults cover the config files themselves — a repository's local override and the baseline repository's root file: without it, any listed actor could self-approve a change that widens `allowedActors`, a privilege-escalation path.",
         examples: [[".github/woodhouse.yml", "infrastructure/"]],
       }),
   })
