@@ -227,6 +227,17 @@ describeFeature(feature, ({ ScenarioOutline, Scenario, BeforeEachScenario, After
             w.fixture.autoMerge = ENABLED_BY_SELF;
             w.fixture.filePages = [[{ filename: ".github/woodhouse.yml", status: "modified" }]];
             return;
+          // The protected-path veto is path-based in every repository: these
+          // rows exercise the widened default's baseline-root paths, not a
+          // baseline-repo-specific guard.
+          case `the pull request in the baseline repository modifies the root "woodhouse.yml"`:
+            w.fixture.autoMerge = ENABLED_BY_SELF;
+            w.fixture.filePages = [[{ filename: "woodhouse.yml", status: "modified" }]];
+            return;
+          case `the pull request in the baseline repository modifies the root "woodhouse.yaml"`:
+            w.fixture.autoMerge = ENABLED_BY_SELF;
+            w.fixture.filePages = [[{ filename: "woodhouse.yaml", status: "modified" }]];
+            return;
           default:
             throw new Error(`Unrecognised refusal phrase: ${JSON.stringify(refusal)}`);
         }

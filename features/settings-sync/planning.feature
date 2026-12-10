@@ -164,3 +164,8 @@ Feature: Settings sync planning
     Given the pruneRulesets configuration surface description
     Then it warns that prune deletes every ruleset not named in the configuration
     And it says that includes rulesets created outside Woodhouse
+
+  @REC-53
+  Scenario: The default protected paths are exactly the four config paths
+    Given the exported default protected paths
+    Then they are exactly the four config paths, local and baseline-root
