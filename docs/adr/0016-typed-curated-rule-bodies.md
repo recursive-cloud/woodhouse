@@ -31,13 +31,17 @@ We will validate rule bodies whose `type` is one of the six curated types
 `required_linear_history`, `non_fast_forward`, `commit_message_pattern`) against
 REST-derived zod schemas: parameter names, types, required-ness and bounds mirror the
 reference; unknown parameter names fail closed; a type documenting no parameters
-rejects a `parameters` key. Every other rule type keeps today's passthrough: `type`
-required, the rest of the body left for GitHub to validate on write. The published
-JSON Schema expresses the curated shapes with if/then composition so editors validate
-curated bodies too; the runtime dispatch and the generated fragments both derive from
-one registry in `src/config/schema-rulesets.ts`. A parameter GitHub later adds to a
-curated type waits for a Woodhouse schema bump; until then a configuration using it
-fails closed. That tradeoff is accepted, matching ADR 0002.
+rejects a `parameters` key. A curated body also rejects unknown body-level keys, and its
+nested parameter objects reject unknown keys, mirroring GitHub's rigid rule-body shape.
+Every other rule type keeps today's passthrough: `type` required, the rest of the body
+left for GitHub to validate on write. The published JSON Schema expresses the curated
+shapes with if/then composition so editors validate curated bodies too; the runtime
+dispatch and the generated fragments both derive from one registry in
+`src/config/schema-rulesets.ts`. The BDD suite pins the behaviour: a curated body with an
+extra body-level key is rejected by both the runtime validator and the published JSON
+Schema. A parameter GitHub later adds to a curated type waits for a Woodhouse schema
+bump; until then a configuration using it fails closed. That tradeoff is accepted,
+matching ADR 0002.
 
 ## Options Considered
 - Keep GitHub as the only validator: the error arrives after merge, one 422 at a time — lost.
