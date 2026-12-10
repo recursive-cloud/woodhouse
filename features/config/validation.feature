@@ -82,6 +82,7 @@ Feature: Pull-request configuration validation
       | with "repository.private" set              |
       | with "repository.archived" set             |
       | with an out-of-range grace period          |
+      | with an environments scalar null-clear     |
 
   @REC-15
   Scenario: Comment explains and suggests

@@ -229,6 +229,14 @@ export function parseContents(cell: string): ContentsExpectation {
         issuePath: "gatekeeper.gracePeriodSeconds",
         issueMessage: "<=900",
       };
+    case "with an environments scalar null-clear":
+      return {
+        source: "environments:\n  production:\n    wait_timer: null\n",
+        valid: false,
+        issuePath: "environments.production.wait_timer",
+        issueMessage:
+          "a null-clear belongs with an override: scalar environment fields are not nullable, so restate the field with its overriding value rather than sending a lone null",
+      };
     default:
       throw new Error(`Unrecognised settings-file contents phrase: ${JSON.stringify(cell)}`);
   }
