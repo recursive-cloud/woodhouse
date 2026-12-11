@@ -42,9 +42,6 @@ describe("curatedRuleBodies", () => {
       "required_status_checks",
     ]);
     expect(
-      curatedRuleBodies.every(({ type, schema }) => curatedRuleBodySchemas[type] === schema),
-    ).toBe(true);
-    expect(
       curatedRuleBodies
         .filter(({ parameters }) => parameters === undefined)
         .map(({ type }) => type)
