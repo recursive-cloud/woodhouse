@@ -110,7 +110,8 @@ autoApproval:
 # Rule parameters are the REST API's own snake_case names. The curated rule
 # types are validated at authoring time; every other type is passed through
 # verbatim and GitHub validates the body on write. The parameter reference for
-# the curated types lives in the Woodhouse repository at docs/rulesets.md.
+# the curated types lives in the Woodhouse repository at
+# https://github.com/recursive-cloud/woodhouse/blob/main/docs/rulesets.md.
 #
 # branchProtection is the older surface and is deliberately absent: pick one
 # surface per branch. Both apply independently, so protecting a branch in both

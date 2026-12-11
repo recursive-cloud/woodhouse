@@ -9,7 +9,7 @@ import yaml from "js-yaml";
 // The schema declares draft 2020-12, which needs Ajv's 2020 entry point;
 // the default export only understands draft-07.
 import Ajv from "ajv/dist/2020.js";
-import { SCHEMA_FILE } from "../../src/config/json-schema.js";
+import { SCHEMA_FILE, SCHEMA_MODELINE } from "../../src/config/json-schema.js";
 import { parseConfig } from "../../src/config/schema.js";
 import { readCell } from "../support/scenario.js";
 
@@ -195,9 +195,9 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
     Given(
       `a corpus of valid and invalid configuration documents including the shipped default baseline`,
       () => {
-        const baseline = yaml.load(
-          readFileSync(join(PROJECT_ROOT, "docs/default-baseline.yml"), "utf8"),
-        );
+        const raw = readFileSync(join(PROJECT_ROOT, "docs/default-baseline.yml"), "utf8");
+        expect(raw.split("\n")[0]).toBe(SCHEMA_MODELINE);
+        const baseline = yaml.load(raw);
         corpus = [
           { doc: {}, expectValid: true },
           { doc: baseline, expectValid: true },

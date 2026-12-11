@@ -66,7 +66,7 @@ The owner-level \`.github-private\` configuration is inherited and merged undern
 
 ## Editing the file
 
-Edit the file freely — anything you leave out stays at its schema default. The schema and the shipped default baseline are linked from the modeline at the top of the file.
+Edit the file freely — anything you leave out stays at its schema default. The schema is linked from the modeline at the top of the file, and the shipped default baseline lives at \`docs/default-baseline.yml\` in the Woodhouse repository.
 
 ${SIGN_OFF}`;
 
