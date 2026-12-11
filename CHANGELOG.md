@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/recursive-cloud/woodhouse/compare/v1.3.0...v1.4.0) (2026-12-11)
+
+
+### Features
+
+* **config:** name the field when a scalar null-clear fails validation ([#86](https://github.com/recursive-cloud/woodhouse/issues/86)) ([02f9006](https://github.com/recursive-cloud/woodhouse/commit/02f900694fbbe557019962f73792b276725d0702))
+* **dress-code:** enforce conventional-commit PR titles ([#80](https://github.com/recursive-cloud/woodhouse/issues/80)) ([70845c0](https://github.com/recursive-cloud/woodhouse/commit/70845c0fb23e108b1a493328db495b1d3dfeb05b))
+* **rulesets:** validate curated rule bodies at authoring time ([#87](https://github.com/recursive-cloud/woodhouse/issues/87)) ([5f363bb](https://github.com/recursive-cloud/woodhouse/commit/5f363bbdd8442a18cac29f640d24426b0afd5417))
+
+
+### Bug Fixes
+
+* **auto-approval:** protect the baseline-root config paths by default ([#85](https://github.com/recursive-cloud/woodhouse/issues/85)) ([f9b472e](https://github.com/recursive-cloud/woodhouse/commit/f9b472e43e526dc7639d15a7e3a0d83c7af7ba69))
+
 ## [1.3.0](https://github.com/recursive-cloud/woodhouse/compare/v1.2.0...v1.3.0) (2026-11-27)
 
 
