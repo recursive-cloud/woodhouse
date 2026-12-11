@@ -10,10 +10,10 @@ import { parseConfig } from "../../src/config/schema.js";
 import { readCell } from "../support/scenario.js";
 import {
   collectParameterFragments,
-  COMMITTED_SCHEMA,
   CURATED_PULL_REQUEST_PARAMETERS,
   isSchemaNode,
   PROJECT_ROOT,
+  schemaDocument,
   schemaProperty,
   validate,
   type CorpusEntry,
@@ -53,7 +53,7 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
       copyFileSync(join(PROJECT_ROOT, SCHEMA_FILE), join(workDir, SCHEMA_FILE));
 
       if (state === "has drifted from the zod definitions") {
-        const drifted = JSON.parse(COMMITTED_SCHEMA) as Record<string, unknown>;
+        const drifted = structuredClone(schemaDocument);
         delete drifted.description;
         writeFileSync(join(workDir, SCHEMA_FILE), `${JSON.stringify(drifted, null, 2)}\n`);
       }
