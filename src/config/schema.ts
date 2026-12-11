@@ -22,9 +22,9 @@ import { z } from "zod";
 import { BASELINE_PATHS, LOCAL_PATHS } from "./paths.js";
 import { dressCodeSchema } from "./schema-dress-code.js";
 import { environmentSchema, environmentsSchema } from "./schema-environments.js";
-import { validateCuratedRuleBody } from "./schema-rulesets.js";
+import { ruleBodySchema, rulesetSchema } from "./schema-rulesets.js";
 
-export { dressCodeSchema, environmentSchema, environmentsSchema };
+export { dressCodeSchema, environmentSchema, environmentsSchema, ruleBodySchema, rulesetSchema };
 
 const githubLogin = z
   .string()
@@ -273,105 +273,6 @@ export const labelSchema = z
       .optional()
       .describe("Label description — at most 100 characters, GitHub's limit."),
     from: z.string().trim().min(1).optional().describe("Rename an existing label to `name` first."),
-  })
-  .strict();
-
-/**
- * A rule body. `type` is required and the curated types are validated against
- * their REST-derived parameter schemas; every other type passes through
- * untouched for GitHub to validate on write.
- */
-export const ruleBodySchema = z
-  .object({
-    type: z.string().trim().min(1).describe("Rule type (e.g. `pull_request`)."),
-  })
-  .passthrough()
-  .superRefine((body, ctx) => {
-    const result = validateCuratedRuleBody(body.type, body);
-    if (result === undefined || result.success) return;
-    for (const issue of result.error.issues) {
-      ctx.addIssue({ code: "custom", message: issue.message, path: issue.path });
-    }
-  });
-
-export const rulesetSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .min(1)
-      .describe(
-        "Ruleset name. The case-insensitive match key for updates, deletes, and prune protection — two rulesets differing only in case are rejected as a collision at authoring time.",
-      ),
-    target: z
-      .enum(["branch", "tag", "push"])
-      .default("branch")
-      .describe("What the ruleset applies to: branch, tag, or push."),
-    enforcement: z
-      .enum(["active", "evaluate", "disabled"])
-      .default("active")
-      .describe("active enforces; evaluate monitors without blocking; disabled is a no-op."),
-    bypass_actors: z
-      .array(
-        z
-          .object({
-            actor_id: z
-              .number()
-              .int()
-              .nullable()
-              .optional()
-              .describe(
-                "The specific actor's ID (user, team, org role, deploy key, or integration).",
-              ),
-            actor_type: z
-              .enum([
-                "Integration",
-                "OrganizationAdmin",
-                "RepositoryRole",
-                "Team",
-                "DeployKey",
-                "User",
-              ])
-              .describe("The kind of actor that may bypass."),
-            bypass_mode: z
-              .enum(["always", "pull_request", "exempt"])
-              .optional()
-              .describe("Scope of the bypass: always, pull_request only, or exempt."),
-          })
-          .strict(),
-      )
-      .optional()
-      .describe(
-        "Actors allowed to bypass this ruleset. actor_type selects the kind, actor_id names the specific actor, bypass_mode controls scope (mirrors the REST reference).",
-      ),
-    conditions: z
-      .object({
-        ref_name: z
-          .object({
-            include: z
-              .array(z.string().trim().min(1))
-              .optional()
-              .describe("Glob-ish name patterns the ruleset applies to."),
-            exclude: z
-              .array(z.string().trim().min(1))
-              .optional()
-              .describe("Glob-ish name patterns the ruleset must not apply to."),
-          })
-          .strict()
-          .optional()
-          .describe("Patterns the ruleset applies to, as include/exclude name globs."),
-      })
-      .strict()
-      .optional()
-      .describe(
-        "Conditions. Accepts only `ref_name` — organization-level condition keys 422 on the repository-rulesets endpoint, so they are rejected at authoring time rather than mid-sync.",
-      ),
-    rules: z
-      .array(ruleBodySchema)
-      .default([])
-      .describe(
-        "The rules applied. `type` is required (catches obvious mistakes); curated rule types have their parameters validated at authoring time, and every other rule body passes through for GitHub to validate on write.",
-      ),
   })
   .strict();
 
