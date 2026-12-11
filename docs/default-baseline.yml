@@ -1,0 +1,190 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/recursive-cloud/woodhouse/main/schema/woodhouse.schema.json
+
+# Woodhouse — default baseline.
+#
+# This is the recommended starting configuration: a full-surface baseline with
+# every section at its best-practice default, and commentary explaining each
+# choice. Copy it to `woodhouse.yml` in your owner-level `.github-private`
+# repository and trim or extend from there. A repository can override any
+# section with its own `.github/woodhouse.yml`.
+#
+# `.github-private` rather than `.github`: the latter has to be public for
+# GitHub's community-health and org-profile features to apply to public
+# repositories, and this file lists who may auto-approve pull requests.
+# Override the location with the BASELINE_REPO environment variable.
+#
+# Local settings win. Objects merge; arrays replace wholesale, so a repository
+# can narrow an inherited list rather than only ever extending it. Set
+# `inherit: false` in a repository's local file to ignore this baseline
+# entirely rather than merging with it.
+#
+# This root file applies to every repository you own, but it does not manage
+# the baseline repository itself: `.github-private` opts in with its own
+# `.github/woodhouse.yml`, like any other repository.
+
+# Management is per-repository opt-in: a repository's own `.github/woodhouse.yml`
+# switches the sync on for that repository. `enabled` is a kill switch that
+# defaults to on: a baseline `false` would silence every repository unless its
+# own file explicitly sets `true`.
+#
+# Both prune flags are off on purpose:
+#
+# - `pruneLabels: false` — leave it off until the label list below is complete;
+#   a sync with pruning deletes labels that exist on the repository but are
+#   absent here.
+# - `pruneRulesets: false` — a sync with pruning deletes every ruleset not
+#   named under `rulesets` below, including ones created by hand. There is no
+#   ownership marker to tell a Woodhouse-made ruleset from any other.
+settings:
+  enabled: true
+  pruneLabels: false
+  pruneRulesets: false
+
+# Repository merge settings. Squash-only with the pull-request title carrying
+# into the commit: the history stays linear, one squashed commit per pull
+# request, and the dress-code check below is validating exactly that title.
+# `private` and `archived` are not configurable on purpose: going private
+# deletes every fork, and archiving would lock the bot out of its own config.
+repository:
+  has_issues: true
+  has_wiki: false
+  has_projects: false
+  allow_squash_merge: true
+  allow_merge_commit: false
+  allow_rebase_merge: false
+  allow_auto_merge: true
+  delete_branch_on_merge: true
+  squash_merge_commit_title: PR_TITLE
+  squash_merge_commit_message: PR_BODY
+
+# A small seed list; extend it with the labels your workflow needs. The
+# `wontfix` rename is idempotent: it is skipped once the rename has happened.
+labels:
+  - name: bug
+    color: d73a4a
+    description: Something is not working
+  - name: dependencies
+    color: 0366d6
+    description: Dependency updates
+  - name: "won't fix"
+    color: ffffff
+    from: wontfix
+
+# The white-glove consolidated check. `ignoredChecks` keeps the advisory
+# coverage reports out of the verdict entirely.
+gatekeeper:
+  enabled: true
+  ignoredChecks:
+    - codecov/patch
+    - codecov/project
+
+# Auto-approval, split by trust model.
+#
+# `owners` are approved unconditionally (still subject to protectedPaths).
+# Uncomment and add your own login:
+# owners:
+#   - my-user
+#
+# `bots` are approved only when they enabled auto-merge themselves.
+autoApproval:
+  enabled: true
+  allowedActors:
+    bots:
+      - renovate[bot]
+      - dependabot[bot]
+
+  # Pull requests touching these paths are never auto-approved. These are the
+  # defaults — the configuration files themselves, both the per-repository
+  # override and the baseline-root file. Without that, any listed actor could
+  # self-approve a change adding themselves more rights.
+  protectedPaths:
+    - .github/woodhouse.yml
+    - .github/woodhouse.yaml
+    - woodhouse.yml
+    - woodhouse.yaml
+
+# Rulesets, GitHub's modern enforcement surface. The default branch is protected
+# on this surface: pull requests required, the white-glove check required, and
+# stale approvals dismissed when new commits land.
+#
+# Rule parameters are the REST API's own snake_case names. The curated rule
+# types are validated at authoring time; every other type is passed through
+# verbatim and GitHub validates the body on write. The parameter reference for
+# the curated types lives in the Woodhouse repository at
+# https://github.com/recursive-cloud/woodhouse/blob/main/docs/rulesets.md.
+#
+# branchProtection is the older surface and is deliberately absent: pick one
+# surface per branch. Both apply independently, so protecting a branch in both
+# places duplicates the requirement rather than reinforcing it. The equivalent
+# branch protection, commented for reference if you prefer that API:
+#
+# branchProtection:
+#   main:
+#     required_pull_request_reviews:
+#       required_approving_review_count: 1
+#       dismiss_stale_reviews: true
+#     required_status_checks:
+#       strict: true
+#       contexts:
+#         - woodhouse/white-glove
+#     enforce_admins: false
+#     required_conversation_resolution: true
+#     allow_force_pushes: false
+#     allow_deletions: false
+# Branches that do not exist are skipped silently by branchProtection, so a
+# shared baseline can name both `main` and `master` without erroring on repos
+# that have one.
+#
+# NOTE: branch protection (and rulesets) require the repository to be public,
+# or a paid plan if it is private. On the Free plan a private repository can
+# use neither, and Woodhouse will say so rather than logging a bare 403.
+rulesets:
+  - name: main
+    target: branch
+    enforcement: active
+    conditions:
+      ref_name:
+        include:
+          - "~DEFAULT_BRANCH"
+    rules:
+      - type: pull_request
+        parameters:
+          required_approving_review_count: 1
+          dismiss_stale_reviews_on_push: true
+          require_code_owner_review: true
+          require_last_push_approval: false
+          required_review_thread_resolution: true
+      - type: required_status_checks
+        parameters:
+          # The single consolidated check is the point of the gatekeeper: it
+          # aggregates every other check into one required entry, so this list
+          # stops needing maintenance as workflows come and go.
+          required_status_checks:
+            - context: woodhouse/white-glove
+          strict_required_status_checks_policy: true
+
+# The dress-code check validates every pull request's title against the
+# conventional-commit pattern, and requires the merge settings above: squash
+# merges carrying the PR title, with rebase and merge-commit disallowed, so a
+# pull request cannot merge with a commit message the check never saw.
+# If you want the title check to hold the white-glove verdict, strict-list it:
+#
+# gatekeeper:
+#   strictChecks:
+#     - woodhouse/dress-code
+dressCode:
+  enabled: true
+
+# Deployment environments and their protection rules, keyed by name. Every
+# configured environment is PUT with its full state on every sync: the config
+# is re-declared, not diffed. Environments are never deleted — removing an
+# entry only stops the re-assertion, so off-board by hand. An explicit null
+# entry clears an environment inherited from the baseline. Requires a public
+# repository, or a paid plan if it is private.
+#
+# environments:
+#   production:
+#     wait_timer: 30
+#     reviewers:
+#       - type: User
+#         id: 42

@@ -9,7 +9,7 @@ import yaml from "js-yaml";
 // The schema declares draft 2020-12, which needs Ajv's 2020 entry point;
 // the default export only understands draft-07.
 import Ajv from "ajv/dist/2020.js";
-import { SCHEMA_FILE } from "../../src/config/json-schema.js";
+import { SCHEMA_FILE, SCHEMA_MODELINE } from "../../src/config/json-schema.js";
 import { parseConfig } from "../../src/config/schema.js";
 import { readCell } from "../support/scenario.js";
 
@@ -193,14 +193,14 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
     let verdicts: CorpusVerdict[] | undefined;
 
     Given(
-      `a corpus of valid and invalid configuration documents including the shipped example`,
+      `a corpus of valid and invalid configuration documents including the shipped default baseline`,
       () => {
-        const example = yaml.load(
-          readFileSync(join(PROJECT_ROOT, "woodhouse.example.yml"), "utf8"),
-        );
+        const raw = readFileSync(join(PROJECT_ROOT, "docs/default-baseline.yml"), "utf8");
+        expect(raw.split("\n")[0]).toBe(SCHEMA_MODELINE);
+        const baseline = yaml.load(raw);
         corpus = [
           { doc: {}, expectValid: true },
-          { doc: example, expectValid: true },
+          { doc: baseline, expectValid: true },
           { doc: { gatekeper: {} }, expectValid: false },
           { doc: { autoApproval: { allowedActor: ["me"] } }, expectValid: false },
           {
@@ -408,7 +408,7 @@ describeFeature(feature, ({ ScenarioOutline, Scenario }) => {
         `schema and runtime disagree: ${JSON.stringify(disagreements)}`,
       ).toEqual([]);
 
-      // Agreement alone would pass if both rejected the shipped example, so
+      // Agreement alone would pass if both rejected the shipped default baseline, so
       // the documents the corpus declares valid must be accepted by both.
       const unexpectedRejections = verdicts
         .filter((verdict) => verdict.expectValid && (!verdict.schema || !verdict.runtime))
