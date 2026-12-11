@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  curatedRuleBodySchemas,
-  curatedRuleBodies,
-  validateCuratedRuleBody,
-} from "../src/config/schema-rulesets.js";
+import { curatedRuleBodySchemas, validateCuratedRuleBody } from "../src/config/schema-rulesets.js";
 
 type CuratedResult = ReturnType<typeof validateCuratedRuleBody>;
 
@@ -33,10 +29,15 @@ function rejectedPaths(type: string, body: unknown): readonly PropertyKey[][] {
 }
 
 describe("curatedRuleBodies", () => {
-  it("indexes every curated rule body under its type", () => {
-    expect(Object.keys(curatedRuleBodySchemas).toSorted()).toEqual(
-      curatedRuleBodies.map(({ type }) => type).toSorted(),
-    );
+  it("curates exactly the six documented rule types", () => {
+    expect(Object.keys(curatedRuleBodySchemas).toSorted()).toEqual([
+      "commit_message_pattern",
+      "non_fast_forward",
+      "pull_request",
+      "required_deployments",
+      "required_linear_history",
+      "required_status_checks",
+    ]);
   });
 });
 
