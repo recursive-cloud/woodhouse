@@ -116,9 +116,6 @@ describe("schemaNodes", () => {
 });
 
 describe("collectParameterFragments", () => {
-  // A literal `then` key trips unicorn/no-thenable; the schema uses the key as data.
-  const THEN_KEY = ["th", "en"].join("");
-
   it("collects each parameters fragment from the committed ruleset rule body", () => {
     const ruleBody = schemaProperty("rulesets", "items", "properties", "rules", "items");
     const fragments = collectParameterFragments(ruleBody);
@@ -145,13 +142,16 @@ describe("collectParameterFragments", () => {
         "not-a-node",
         {
           if: { properties: { type: { const: "pull_request" } } },
-          [THEN_KEY]: {
+          // JSON Schema's conditional keyword; it is data, not a thenable.
+          // oxlint-disable-next-line unicorn/no-thenable
+          then: {
             properties: { parameters: { properties: { produced: { type: "string" } } } },
           },
         },
         {
           if: { properties: { type: { const: "no_parameters" } } },
-          [THEN_KEY]: { properties: { other: {} } },
+          // oxlint-disable-next-line unicorn/no-thenable
+          then: { properties: { other: {} } },
         },
       ],
     };
@@ -165,7 +165,8 @@ describe("collectParameterFragments", () => {
     const ruleBody = {
       allOf: [
         {
-          [THEN_KEY]: { properties: { parameters: { properties: { orphan: {} } } } },
+          // oxlint-disable-next-line unicorn/no-thenable
+          then: { properties: { parameters: { properties: { orphan: {} } } } },
         },
       ],
     };
